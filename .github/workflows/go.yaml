@@ -58,31 +58,30 @@ jobs:
     - name: Test
       run: make test
 
-    - name: Crossbuild
-      run: make crossbuild
-
-    - name: Build docker image
-      run: |
-        make docker-buildx-build
-
-    - uses: actions/attest-build-provenance@v4.2.2
+    - name: GoReleaser check
+      uses: goreleaser/goreleaser-action@v7.3.0
       with:
-        subject-path: |
-          dist/*-darwin-amd64*
-          dist/*-darwin-arm64*
-          dist/*-linux-amd64*
-          dist/*-linux-arm64*
-          dist/*-windows-amd64*
-          dist/*-windows-arm64*
+        version: v2.20.3
+        args: check
+
+    # Build every target, archive, the Docker images, the Homebrew cask and
+    # the Nix package without publishing, so release breakage is caught
+    # before a tag is pushed.
+    - name: GoReleaser snapshot
+      uses: goreleaser/goreleaser-action@v7.3.0
+      with:
+        version: v2.20.3
+        args: release --snapshot --clean --skip=publish
+
+    - uses: actions/attest@v4.2.2
+      with:
+        subject-checksums: dist/checksums.txt
 
     - uses: actions/upload-artifact@v7.0.2
       with:
         name: build
         retention-days: 3
         path: |
-          dist/*-darwin-amd64*
-          dist/*-darwin-arm64*
-          dist/*-linux-amd64*
-          dist/*-linux-arm64*
-          dist/*-windows-amd64*
-          dist/*-windows-arm64*
+          dist/*.tar.gz
+          dist/*.zip
+          dist/checksums.txt

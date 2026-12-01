@@ -3,3 +3,4 @@ dist
 .go-build-flags
 go.work*
 .buildx-metadata.json
+completions

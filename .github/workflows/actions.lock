@@ -4,7 +4,7 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/go.yaml':
-        - 'actions/attest-build-provenance@v4.2.2'
+        - 'actions/attest@v4.2.2'
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-go@v7.1.0'
@@ -12,30 +12,22 @@ workflows:
         - 'docker/setup-buildx-action@v4.4.1'
         - 'docker/setup-qemu-action@v4.4.0'
         - 'golangci/golangci-lint-action@v9.3.0'
+        - 'goreleaser/goreleaser-action@v7.3.0'
     '.github/workflows/release.yaml':
-        - 'actions/attest-build-provenance@v4.2.2'
-        - 'actions/cache@v6.1.0'
+        - 'actions/attest@v4.2.2'
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-go@v7.1.0'
-        - 'crazy-max/ghaction-github-runtime@v4.0.0'
         - 'docker/login-action@v4.8.0'
         - 'docker/setup-buildx-action@v4.4.1'
         - 'docker/setup-qemu-action@v4.4.0'
-        - 'ncipollo/release-action@v1.21.0'
+        - 'goreleaser/goreleaser-action@v7.3.0'
     '.github/workflows/verify-lockfile.yaml':
         - 'actions/checkout@v7.0.1'
         - 'github/gh-actions-lock@verify/v0.5.1'
 dependencies:
-    'actions/attest-build-provenance@v4.2.2':
+    'actions/attest@v4.2.2':
         ref: 'v4.2.2'
-        commit: 'sha1-4d101475d8b20a2381f78447822ac1eab6504dd8'
-        owner_id: 44036562
-        repo_id: 760702757
-        uses:
-            - 'actions/attest@508db95dd578ae2727ebd6217d5ba78e4fbda05d'
-    'actions/attest@508db95dd578ae2727ebd6217d5ba78e4fbda05d':
-        ref: 'v4.2.1'
-        commit: 'sha1-508db95dd578ae2727ebd6217d5ba78e4fbda05d'
+        commit: 'sha1-1e69f48acb82d1966a394da916b4c1698aa569d6'
         owner_id: 44036562
         repo_id: 760701061
     'actions/cache@v6.1.0':
@@ -58,11 +50,6 @@ dependencies:
         commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         owner_id: 44036562
         repo_id: 192625955
-    'crazy-max/ghaction-github-runtime@v4.0.0':
-        ref: 'v4.0.0'
-        commit: 'sha1-04d248b84655b509d8c44dc1d6f990c879747487'
-        owner_id: 1951866
-        repo_id: 330203279
     'docker/login-action@v4.8.0':
         ref: 'v4.8.0'
         commit: 'sha1-8aa5831fb8d48d8f76594c7ddde61ae58019f550'
@@ -88,8 +75,8 @@ dependencies:
         commit: 'sha1-ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a'
         owner_id: 35628013
         repo_id: 232539879
-    'ncipollo/release-action@v1.21.0':
-        ref: 'v1.21.0'
-        commit: 'sha1-339a81892b84b4eeb0f6e744e4574d79d0d9b8dd'
-        owner_id: 5712756
-        repo_id: 204020546
+    'goreleaser/goreleaser-action@v7.3.0':
+        ref: 'v7.3.0'
+        commit: 'sha1-a4f02ab5355a589de60d917a659ce617ed19b3de'
+        owner_id: 24697112
+        repo_id: 209873006

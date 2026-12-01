@@ -55,6 +55,26 @@ $ yage rekey --yaml -i ~/.ssh/id_ed25519 -R ~/.ssh/id_ed25519.pub -R ~/.ssh/some
 Install
 -------
 
+### Homebrew
+
+```shell
+$ brew install --cask sylr/tap/yage
+```
+
+### Nix
+
+```shell
+$ nix profile install github:sylr/nur-packages#yage
+```
+
+Or `pkgs.nur.repos.sylr.yage` with [NUR](https://github.com/nix-community/NUR).
+
+### Docker
+
+```shell
+$ docker run --rm -i ghcr.io/sylr/yage:v2.2.0 yage --help
+```
+
 ### From sources
 
 ```shell

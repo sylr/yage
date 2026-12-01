@@ -18,38 +18,22 @@ jobs:
       with:
         fetch-depth: 0
         filter: tree:0
+        persist-credentials: false
 
-    - uses: actions/cache@v6.1.0
-      with:
-        path: |
-          ~/.cache/go-build
-          ~/.cache/golangci-lint
-          ~/go/pkg/mod
-        key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
-        restore-keys: |
-          ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
-          ${{ runner.os }}-go-
-
+    # No Go cache here: a cache any workflow run can write must not feed the
+    # binaries we sign and publish.
     - name: Set up Go
       uses: actions/setup-go@v7.1.0
       with:
         go-version: "1.27"
         check-latest: true
         cache: false
-      id: go
 
     - name: Setup docker QEMU
       uses: docker/setup-qemu-action@v4.4.0
 
     - name: Setup docker buildx
       uses: docker/setup-buildx-action@v4.4.1
-      with:
-        driver-opts: |
-          image=moby/buildkit:master
-          network=host
-
-    - name: Expose GitHub Runtime
-      uses: crazy-max/ghaction-github-runtime@v4.0.0
 
     - name: Login to GitHub Container Registry
       uses: docker/login-action@v4.8.0
@@ -58,35 +42,36 @@ jobs:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
 
-    - name: Crossbuild
-      run: make crossbuild
-
-    - name: Checksums
-      run: make crossbuild-checksums
-
-    - uses: actions/attest-build-provenance@v4.2.2
+    # Builds the binaries and archives, creates the GitHub release, pushes the
+    # multi-arch image to ghcr.io and updates the Homebrew cask in
+    # sylr/homebrew-tap and the Nix package in sylr/nur-packages.
+    - name: Run GoReleaser
+      uses: goreleaser/goreleaser-action@v7.3.0
       with:
-        subject-path: |
-          dist/*
+        version: v2.20.3
+        args: release --clean
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # PAT (or fine-grained token) with contents:write on sylr/homebrew-tap,
+        # since the built-in GITHUB_TOKEN is scoped only to this repo.
+        HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+        # Same, with contents:write on sylr/nur-packages.
+        NUR_GITHUB_TOKEN: ${{ secrets.NUR_GITHUB_TOKEN }}
 
-    - name: Create release
-      uses: ncipollo/release-action@v1.21.0
+    # Verify with: gh attestation verify <file> --owner sylr
+    - name: Attest release artifacts
+      uses: actions/attest@v4.2.2
       with:
-        artifacts: "./dist/yage-*-*,./dist/checksums"
-        generateReleaseNotes: true
-        prerelease: ${{ contains(github.ref, '-rc') && 'true' || 'false' }}
+        subject-checksums: dist/checksums.txt
 
-    - name: Login to GitHub Docker registry
-      run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-
-    - name: Build and push docker image
-      id: docker-build
+    - name: Docker image digest
+      id: docker-image
       run: |
-        make docker-buildx-push
-        jq -r '."image.name" | split(":"; null)[0] | ("image="+.)' < .buildx-metadata.json >> "$GITHUB_OUTPUT"
-        jq -r '."containerimage.digest" | ("digest="+.)' < .buildx-metadata.json >> "$GITHUB_OUTPUT"
+        jq -r 'first(.[] | select(.type == "Docker Image")) | "name=\(.name | split(":")[0])", "digest=\(.extra.Digest)"' \
+          dist/artifacts.json >> "$GITHUB_OUTPUT"
 
-    - uses: actions/attest-build-provenance@v4.2.2
+    - name: Attest docker image
+      uses: actions/attest@v4.2.2
       with:
-        subject-name: ${{ steps.docker-build.outputs.image }}
-        subject-digest: ${{ steps.docker-build.outputs.digest }}
+        subject-name: ${{ steps.docker-image.outputs.name }}
+        subject-digest: ${{ steps.docker-image.outputs.digest }}

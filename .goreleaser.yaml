@@ -1,0 +1,166 @@
+---
+version: 2
+
+project_name: yage
+
+before:
+  hooks:
+  - go mod tidy
+  - ./scripts/completions.sh
+
+builds:
+- id: yage
+  binary: yage
+  env:
+  - CGO_ENABLED=0
+  flags:
+  - -trimpath
+  tags:
+  - static
+  - crossbuild
+  ldflags:
+  - -s -w
+  - -X sylr.dev/yage/v2/cmd.Version=v{{ .Version }}
+  # The platforms the Makefile crossbuild used to release.
+  targets:
+  - linux_386_sse2
+  - linux_amd64_v1
+  - linux_arm_6
+  - linux_arm_7
+  - linux_arm64_v8.0
+  - freebsd_386_sse2
+  - freebsd_amd64_v1
+  - freebsd_arm_6
+  - freebsd_arm_7
+  - freebsd_arm64_v8.0
+  - openbsd_386_sse2
+  - openbsd_amd64_v1
+  - openbsd_arm_6
+  - openbsd_arm_7
+  - openbsd_arm64_v8.0
+  - netbsd_386_sse2
+  - netbsd_amd64_v1
+  - netbsd_arm_6
+  - netbsd_arm_7
+  - netbsd_arm64_v8.0
+  - linux_mips_hardfloat
+  - linux_mipsle_hardfloat
+  - linux_mips64_hardfloat
+  - linux_mips64le_hardfloat
+  - linux_riscv64_rva20u64
+  - linux_s390x
+  - plan9_386_sse2
+  - plan9_amd64_v1
+  - plan9_arm_6
+  - plan9_arm_7
+  - darwin_amd64_v1
+  - darwin_arm64_v8.0
+  - windows_386_sse2
+  - windows_amd64_v1
+  - windows_arm64_v8.0
+  - dragonfly_amd64_v1
+  - illumos_amd64_v1
+  - solaris_amd64_v1
+
+archives:
+- id: default
+  ids:
+  - yage
+  formats: [tar.gz]
+  name_template: >-
+    {{ .ProjectName }}_v{{ .Version }}_{{ .Os }}_{{ .Arch }}{{ with .Arm }}v{{ . }}{{ end }}
+  format_overrides:
+  - goos: windows
+    formats: [zip]
+  files:
+  - README.md
+  - LICENSE*
+  - completions/*
+
+checksum:
+  name_template: checksums.txt
+
+dockers_v2:
+- id: yage
+  ids:
+  - yage
+  images:
+  - ghcr.io/sylr/yage
+  tags:
+  - "v{{ .Version }}"
+  platforms:
+  - linux/amd64
+  - linux/arm64
+  - linux/arm/v7
+  - linux/arm/v6
+  sbom: "false"
+  annotations:
+    "org.opencontainers.image.title": "yage"
+    "org.opencontainers.image.description": "age+yaml"
+    "org.opencontainers.image.url": "https://github.com/sylr/yage"
+    "org.opencontainers.image.source": "https://github.com/sylr/yage"
+    "org.opencontainers.image.revision": "{{ .FullCommit }}"
+    "org.opencontainers.image.version": "v{{ .Version }}"
+    "org.opencontainers.image.created": "{{ .Date }}"
+
+homebrew_casks:
+- name: yage
+  ids:
+  - default
+  binaries:
+  - yage
+  completions:
+    bash: completions/yage.bash
+    zsh: completions/_yage
+    fish: completions/yage.fish
+  commit_msg_template: "Brew cask update for {{ .ProjectName }} version {{ .Tag }}"
+  directory: Casks
+  homepage: "https://github.com/sylr/yage"
+  description: "age with YAML support: encrypt YAML values in place"
+  skip_upload: auto
+  repository:
+    owner: sylr
+    name: homebrew-tap
+    token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+  # Quarantine must be stripped before the binary is executed, or macOS
+  # SIGKILLs it. GoReleaser's `hooks:` emit stanzas Homebrew deprecated, so the
+  # `preflight_steps` stanza is injected verbatim. `{{ `...` }}` protects
+  # Homebrew's `{{staged_path}}` placeholder from GoReleaser templating.
+  custom_block: |
+    preflight_steps do
+      on_macos do
+        run "/usr/bin/xattr",
+            args: ["-dr", "com.apple.quarantine", "{{ `{{staged_path}}` }}/yage"]
+      end
+    end
+
+nix:
+- name: yage
+  ids:
+  - default
+  path: pkgs/yage/default.nix
+  commit_msg_template: "yage: {{ .Tag }}"
+  homepage: "https://github.com/sylr/yage"
+  description: "age with YAML support: encrypt YAML values in place"
+  license: bsd3
+  main_program: yage
+  skip_upload: auto
+  repository:
+    owner: sylr
+    name: nur-packages
+    token: "{{ .Env.NUR_GITHUB_TOKEN }}"
+  extra_install: |-
+    installShellCompletion --cmd yage \
+      --bash ./completions/yage.bash \
+      --zsh ./completions/_yage \
+      --fish ./completions/yage.fish
+
+changelog:
+  use: github-native
+
+release:
+  github:
+    owner: sylr
+    name: yage
+  name_template: "v{{ .Version }}"
+  prerelease: auto

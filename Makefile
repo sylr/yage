@@ -100,28 +100,6 @@ GO_BUILD_LDFLAGS        := -ldflags '$(GO_BUILD_LDFLAGS_OPTIMS) -X sylr.dev/yage
 
 GO_TOOLS_GOLANGCI_LINT ?= $(shell $(GO) env GOPATH)/bin/golangci-lint
 
-DOCKER_BUILD_IMAGE      ?= ghcr.io/sylr/yage
-DOCKER_BUILD_VERSION    ?= $(GIT_VERSION)
-DOCKER_BUILD_LABELS      = --annotation org.opencontainers.image.title=yage
-DOCKER_BUILD_LABELS     += --annotation org.opencontainers.image.description="age+yaml"
-DOCKER_BUILD_LABELS     += --annotation org.opencontainers.image.url="https://github.com/sylr/yage"
-DOCKER_BUILD_LABELS     += --annotation org.opencontainers.image.source="https://github.com/sylr/yage"
-DOCKER_BUILD_LABELS     += --annotation org.opencontainers.image.revision=$(GIT_REVISION)
-DOCKER_BUILD_LABELS     += --annotation org.opencontainers.image.version=$(GIT_VERSION)
-DOCKER_BUILD_LABELS     += --annotation org.opencontainers.image.created=$(shell date -u +'%Y-%m-%dT%H:%M:%SZ')
-DOCKER_BUILD_BUILD_ARGS := --build-arg=VERSION=$(GIT_VERSION)
-DOCKER_BUILD_BUILD_ARGS += --metadata-file=.buildx-metadata.json
-DOCKER_BUILDX_PLATFORMS ?= linux/amd64,linux/arm64,linux/arm/v7,linux/arm/v6
-
-ifeq ($(CI),true)
-DOCKER_BUILD_BUILD_ARGS += --cache-to=type=gha,mode=max
-DOCKER_BUILD_BUILD_ARGS += --cache-from=type=gha
-DOCKER_BUILD_BUILD_ARGS += --progress=plain
-else
-DOCKER_BUILDX_CACHE_DIR ?= /tmp/.buildx-cache
-DOCKER_BUILD_BUILD_ARGS += --cache-to=type=local,dest=$(DOCKER_BUILDX_CACHE_DIR)
-DOCKER_BUILD_BUILD_ARGS += --cache-from=type=local,src=$(DOCKER_BUILDX_CACHE_DIR)
-endif
 
 # ------------------------------------------------------------------------------
 
@@ -237,24 +215,11 @@ tools: $(GO_TOOLS_GOLANGCI_LINT)
 $(GO_TOOLS_GOLANGCI_LINT):
 	$(GO) install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.46.2
 
-# -- docker --------------------------------------------------------------------
+# -- release -------------------------------------------------------------------
 
-.PHONY: docker-buildx-build docker-buildx-push docker-buildx-inspect
+.PHONY: snapshot
 
-docker-buildx-build: crossbuild
-	@docker buildx build . -f Dockerfile \
-		-t $(DOCKER_BUILD_IMAGE):$(DOCKER_BUILD_VERSION) \
-		--platform=$(DOCKER_BUILDX_PLATFORMS) \
-		$(DOCKER_BUILD_BUILD_ARGS) \
-		$(DOCKER_BUILD_LABELS)
-
-docker-buildx-push: crossbuild
-	@docker buildx build . -f Dockerfile \
-		-t $(DOCKER_BUILD_IMAGE):$(DOCKER_BUILD_VERSION) \
-		--platform=$(DOCKER_BUILDX_PLATFORMS) \
-		$(DOCKER_BUILD_BUILD_ARGS) \
-		$(DOCKER_BUILD_LABELS) \
-		--push
-
-docker-buildx-inspect:
-	@docker buildx imagetools inspect $(DOCKER_BUILD_IMAGE):$(DOCKER_BUILD_VERSION)
+# Builds what a release would publish (archives, Docker images, Homebrew cask,
+# Nix package) under dist/ without publishing anything.
+snapshot:
+	goreleaser release --snapshot --clean --skip=publish
