@@ -24,10 +24,12 @@ import (
 
 func ParseRecipient(arg string) (age.Recipient, error) {
 	switch {
+	case strings.HasPrefix(arg, "age1pq1"):
+		return age.ParseHybridRecipient(arg)
 	case strings.HasPrefix(arg, "age1"):
-		return age.ParseX25519Recipient(arg)
+		return age.ParseX25519Recipient(arg) //nolint:staticcheck // X25519 recipients remain supported
 	case strings.HasPrefix(arg, "ssh-"):
-		return agessh.ParseRecipient(arg)
+		return agessh.ParseRecipient(arg) //nolint:staticcheck // SSH recipients remain supported
 	case strings.HasPrefix(arg, "github:"):
 		name := strings.TrimPrefix(arg, "github:")
 		return nil, GitHubRecipientError{name}

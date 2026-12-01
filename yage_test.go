@@ -351,7 +351,7 @@ dup: *password # alias comment`),
 		t.Fatal(err)
 	}
 
-	recs, err := age.ParseRecipients(recFile)
+	recs, err := age.ParseRecipients(recFile) //nolint:staticcheck // test fixtures use X25519 keys
 	if err != nil {
 		t.Fatal(err)
 	}
