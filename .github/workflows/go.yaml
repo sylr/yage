@@ -16,12 +16,12 @@ jobs:
       matrix:
         go: ["1.27"]
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7.0.1
       with:
         fetch-depth: 0
         filter: tree:0
 
-    - uses: actions/cache@v4
+    - uses: actions/cache@v6.1.0
       with:
         path: |
           ~/.cache/go-build
@@ -33,24 +33,25 @@ jobs:
           ${{ runner.os }}-go-
 
     - name: Set up Go ${{ matrix.go }}
-      uses: actions/setup-go@v6
+      uses: actions/setup-go@v7.1.0
       with:
         go-version: ${{ matrix.go }}
         cache: false
       id: go
 
     - name: Setup docker QEMU
-      uses: docker/setup-qemu-action@v3
+      uses: docker/setup-qemu-action@v4.4.0
 
     - name: Setup docker buildx
-      uses: docker/setup-buildx-action@v3
+      uses: docker/setup-buildx-action@v4.4.1
 
     - name: Verify go mod
       run: make go-mod-verify
 
     - name: Lint
-      uses: golangci/golangci-lint-action@v8
+      uses: golangci/golangci-lint-action@v9.3.0
       with:
+        version: v2.15.0
         args: --timeout=10m
         skip-cache: true
 
@@ -64,7 +65,7 @@ jobs:
       run: |
         make docker-buildx-build
 
-    - uses: actions/attest-build-provenance@v2
+    - uses: actions/attest-build-provenance@v4.2.2
       with:
         subject-path: |
           dist/*-darwin-amd64*
@@ -74,7 +75,7 @@ jobs:
           dist/*-windows-amd64*
           dist/*-windows-arm64*
 
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: build
         retention-days: 3
