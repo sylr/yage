@@ -219,7 +219,7 @@ $(GO_TOOLS_GOLANGCI_LINT):
 
 .PHONY: snapshot
 
-# Builds what a release would publish (archives, Docker images, Homebrew cask,
-# Nix package) under dist/ without publishing anything.
+# Builds what a release would publish (binaries, Docker images, Homebrew cask)
+# under dist/ without publishing anything.
 snapshot:
 	goreleaser release --snapshot --clean --skip=publish

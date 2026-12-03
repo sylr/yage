@@ -64,9 +64,8 @@ jobs:
         version: v2.20.3
         args: check
 
-    # Build every target, archive, the Docker images, the Homebrew cask and
-    # the Nix package without publishing, so release breakage is caught
-    # before a tag is pushed.
+    # Build every target, the Docker images and the Homebrew cask without
+    # publishing, so release breakage is caught before a tag is pushed.
     - name: GoReleaser snapshot
       uses: goreleaser/goreleaser-action@v7.3.0
       with:
@@ -75,13 +74,12 @@ jobs:
 
     - uses: actions/attest@v4.2.2
       with:
-        subject-checksums: dist/checksums.txt
+        subject-checksums: dist/checksums
 
     - uses: actions/upload-artifact@v7.0.2
       with:
         name: build
         retention-days: 3
         path: |
-          dist/*.tar.gz
-          dist/*.zip
-          dist/checksums.txt
+          dist/yage_*/yage*
+          dist/checksums

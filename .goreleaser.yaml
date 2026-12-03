@@ -6,7 +6,6 @@ project_name: yage
 before:
   hooks:
   - go mod tidy
-  - ./scripts/completions.sh
 
 builds:
 - id: yage
@@ -62,23 +61,19 @@ builds:
   - illumos_amd64_v1
   - solaris_amd64_v1
 
+# Raw binaries named like the Makefile crossbuild used to release them
+# (yage-v2.2.0-linux-amd64, yage-v2.2.0-windows-amd64.exe). GoReleaser appends
+# .exe to Windows binaries.
 archives:
 - id: default
   ids:
   - yage
-  formats: [tar.gz]
+  formats: [binary]
   name_template: >-
-    {{ .ProjectName }}_v{{ .Version }}_{{ .Os }}_{{ .Arch }}{{ with .Arm }}v{{ . }}{{ end }}
-  format_overrides:
-  - goos: windows
-    formats: [zip]
-  files:
-  - README.md
-  - LICENSE*
-  - completions/*
+    {{ .Binary }}-v{{ .Version }}-{{ .Os }}-{{ .Arch }}{{ with .Arm }}v{{ . }}{{ end }}
 
 checksum:
-  name_template: checksums.txt
+  name_template: checksums
 
 dockers_v2:
 - id: yage
@@ -109,10 +104,14 @@ homebrew_casks:
   - default
   binaries:
   - yage
-  completions:
-    bash: completions/yage.bash
-    zsh: completions/_yage
-    fish: completions/yage.fish
+  # The release holds raw binaries, so there are no completion files to ship.
+  # preflight hard-links the downloaded binary to "yage" in the staged path so
+  # Homebrew can run it to generate the completions.
+  generate_completions_from_executable:
+    executable: yage
+    # Runs `yage completion <shell>`.
+    shell_parameter_format: cobra
+    shells: [bash, zsh, fish]
   commit_msg_template: "Brew cask update for {{ .ProjectName }} version {{ .Tag }}"
   directory: Casks
   homepage: "https://github.com/sylr/yage"
@@ -128,32 +127,13 @@ homebrew_casks:
   # Homebrew's `{{staged_path}}` placeholder from GoReleaser templating.
   custom_block: |
     preflight_steps do
+      run "/bin/sh",
+          args: ["-c", 'ln -f "$1"/yage-v*-* "$1"/yage && chmod 0755 "$1"/yage', "sh", "{{ `{{staged_path}}` }}"]
       on_macos do
         run "/usr/bin/xattr",
-            args: ["-dr", "com.apple.quarantine", "{{ `{{staged_path}}` }}/yage"]
+            args: ["-dr", "com.apple.quarantine", "{{ `{{staged_path}}` }}"]
       end
     end
-
-nix:
-- name: yage
-  ids:
-  - default
-  path: pkgs/yage/default.nix
-  commit_msg_template: "yage: {{ .Tag }}"
-  homepage: "https://github.com/sylr/yage"
-  description: "age with YAML support: encrypt YAML values in place"
-  license: bsd3
-  main_program: yage
-  skip_upload: auto
-  repository:
-    owner: sylr
-    name: nur-packages
-    token: "{{ .Env.NUR_GITHUB_TOKEN }}"
-  extra_install: |-
-    installShellCompletion --cmd yage \
-      --bash ./completions/yage.bash \
-      --zsh ./completions/_yage \
-      --fish ./completions/yage.fish
 
 changelog:
   use: github-native

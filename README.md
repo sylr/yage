@@ -61,14 +61,6 @@ Install
 $ brew install --cask sylr/tap/yage
 ```
 
-### Nix
-
-```shell
-$ nix profile install github:sylr/nur-packages#yage
-```
-
-Or `pkgs.nur.repos.sylr.yage` with [NUR](https://github.com/nix-community/NUR).
-
 ### Docker
 
 ```shell
