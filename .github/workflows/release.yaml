@@ -42,9 +42,8 @@ jobs:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
 
-    # Builds the binaries and archives, creates the GitHub release, pushes the
-    # multi-arch image to ghcr.io and updates the Homebrew cask in
-    # sylr/homebrew-tap and the Nix package in sylr/nur-packages.
+    # Builds the binaries, creates the GitHub release, pushes the multi-arch
+    # image to ghcr.io and updates the Homebrew cask in sylr/homebrew-tap.
     - name: Run GoReleaser
       uses: goreleaser/goreleaser-action@v7.3.0
       with:
@@ -55,14 +54,12 @@ jobs:
         # PAT (or fine-grained token) with contents:write on sylr/homebrew-tap,
         # since the built-in GITHUB_TOKEN is scoped only to this repo.
         HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
-        # Same, with contents:write on sylr/nur-packages.
-        NUR_GITHUB_TOKEN: ${{ secrets.NUR_GITHUB_TOKEN }}
 
     # Verify with: gh attestation verify <file> --owner sylr
     - name: Attest release artifacts
       uses: actions/attest@v4.2.2
       with:
-        subject-checksums: dist/checksums.txt
+        subject-checksums: dist/checksums
 
     - name: Docker image digest
       id: docker-image
