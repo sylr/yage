@@ -52,6 +52,37 @@ $ yage decrypt --yaml -i ~/.ssh/id_ed25519 file.yaml.age > file.yaml
 $ yage rekey --yaml -i ~/.ssh/id_ed25519 -R ~/.ssh/id_ed25519.pub -R ~/.ssh/someone+else@devnull.io.pub file.yaml.age
 ```
 
+Plugins
+-------
+
+[age plugins](https://age-encryption.org/awesome#plugins) are supported, both
+with the recipients and identities they generate and, for the ones that don't
+need any data, by name with `-j`:
+
+```shell
+$ yage encrypt --yaml -r age1yubikey1... file.yaml > file.yaml.age
+$ yage decrypt --yaml -i yubikey-identity.txt file.yaml.age
+$ yage decrypt --yaml -j batchpass file.yaml.age
+```
+
+Post-quantum encryption
+-----------------------
+
+Like `age`, `yage` warns when data is encrypted to recipients that are
+[not post-quantum](https://age-encryption.org/pq-warning), such as X25519
+(`age1...`) and SSH keys. `yage rekey` can move files to post-quantum keys,
+which `age-keygen` generates by default since v1.4.0.
+
+The same environment variables as `age` control this:
+
+| Variable           | Value                         | Effect                                                  |
+|--------------------|-------------------------------|---------------------------------------------------------|
+| `AGE_PQC_WARNINGS` | `VERBOSE`                     | List the recipients that are not post-quantum           |
+|                    | `SILENCE_I_KNOW_ITS_NOT_SAFE` | Disable the warnings                                    |
+| `AGE_PQC_REQUIRED` | `ALLOW_INSECURE`              | Allow recipients that are not post-quantum (default)    |
+|                    | `ALLOW_ONLY_DECRYPT`          | Refuse to encrypt to them                               |
+|                    | `YES`                         | Also refuse to decrypt data encrypted to them           |
+
 Install
 -------
 

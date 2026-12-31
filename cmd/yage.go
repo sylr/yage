@@ -9,6 +9,7 @@ package yage
 
 import (
 	"os"
+	"runtime/debug"
 
 	"github.com/spf13/cobra"
 
@@ -34,6 +35,14 @@ var YAGECmd = cobra.Command{
 }
 
 func init() {
+	// Version is only set at link time by release builds, use what the go
+	// command recorded otherwise.
+	if info, ok := debug.ReadBuildInfo(); ok && Version == "dev" &&
+		info.Main.Version != "" && info.Main.Version != "(devel)" {
+		Version = info.Main.Version
+		YAGECmd.Version = Version
+	}
+
 	YAGECmd.Flags().BoolVarP(&decryptFlag, "decrypt", "d", false, "decrypt data")
 	YAGECmd.Flags().BoolVarP(&encryptFlag, "encrypt", "e", false, "encrypt data")
 
