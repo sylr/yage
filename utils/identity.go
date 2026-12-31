@@ -8,6 +8,7 @@ import (
 
 	"filippo.io/age"
 	"filippo.io/age/agessh"
+	"filippo.io/age/plugin"
 )
 
 func AddOpenSSHIdentities(identities *[]age.Identity) {
@@ -39,6 +40,8 @@ func IdentitiesToRecipients(ids []age.Identity) ([]age.Recipient, error) {
 		case *age.HybridIdentity:
 			recipients = append(recipients, id.Recipient())
 		case *age.X25519Identity:
+			recipients = append(recipients, id.Recipient())
+		case *plugin.Identity:
 			recipients = append(recipients, id.Recipient())
 		case *agessh.RSAIdentity:
 			recipients = append(recipients, id.Recipient())
@@ -108,7 +111,7 @@ func (i *EncryptedIdentity) decrypt() error {
 	if err != nil {
 		return fmt.Errorf("failed to decrypt identity file: %v", err)
 	}
-	i.identities, err = age.ParseIdentities(d)
+	i.identities, err = parseIdentities(d)
 	return err
 }
 
